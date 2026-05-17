@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32 + Servo Motor | Web Server com Arduino IDE</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: #1e2d45;
+      --accent: #00d4ff;
+      --accent2: #ff6b35;
+      --accent3: #39ff14;
+      --text: #e8edf5;
+      --muted: #7a8aa0;
+      --code-bg: #0d1117;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ─── GRID LINES BACKGROUND ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 6rem 2rem 4rem;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 700px; height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,212,255,0.12) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -55%);
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid rgba(0,212,255,0.3);
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      margin-bottom: 2rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    .hero-badge .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.4)} }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 6vw, 4.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5rem;
+      animation: fadeUp 0.7s ease 0.1s both;
+    }
+
+    .hero h1 .accent { color: var(--accent); }
+    .hero h1 .accent2 { color: var(--accent2); }
+
+    .hero-sub {
+      font-size: 1.1rem;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto 3rem;
+      animation: fadeUp 0.7s ease 0.2s both;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 2.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      animation: fadeUp 0.7s ease 0.3s both;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-num {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.6rem;
+      color: var(--accent);
+      display: block;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .hero-img {
+      margin-top: 4rem;
+      width: min(760px, 90vw);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 60px rgba(0,212,255,0.15), 0 30px 60px rgba(0,0,0,0.5);
+      animation: fadeUp 0.8s ease 0.4s both;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,14,26,0.9);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+    }
+
+    .nav-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      gap: 1rem;
+    }
+
+    .nav-logo {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 0.25rem;
+      list-style: none;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 0.3rem 0.75rem;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .nav-links a:hover { color: var(--accent); background: rgba(0,212,255,0.08); }
+
+    /* ─── LAYOUT ─── */
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    section { padding: 5rem 0; }
+
+    .section-tag {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+    }
+
+    h2 {
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.25rem;
+    }
+
+    h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      color: var(--accent2);
+    }
+
+    p { color: #b8c5d6; margin-bottom: 1rem; }
+
+    /* ─── PARTS LIST ─── */
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px,1fr));
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    .part-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .part-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+
+    .part-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: rgba(0,212,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .part-name { font-weight: 600; font-size: 0.9rem; }
+    .part-desc { font-size: 0.78rem; color: var(--muted); }
+
+    /* ─── PINOUT TABLE ─── */
+    .table-wrap { overflow-x: auto; margin: 1.5rem 0; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th {
+      background: var(--surface2);
+      color: var(--accent);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: #b8c5d6;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .wire-red    { color: #ff4d4d; font-weight: 700; }
+    .wire-black  { color: #aaa; font-weight: 700; }
+    .wire-yellow { color: #ffc107; font-weight: 700; }
+
+    /* ─── IMAGE CARD ─── */
+    .img-card {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 2rem 0;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+
+    .img-card img { width: 100%; display: block; }
+
+    .img-caption {
+      background: var(--surface);
+      padding: 0.65rem 1rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      text-align: center;
+    }
+
+    /* ─── CODE BLOCK ─── */
+    .code-wrap {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 1.5rem 0;
+      position: relative;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.6rem 1rem;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-lang {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .copy-btn {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.25rem 0.65rem;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    pre {
+      padding: 1.25rem 1.25rem 1.5rem;
+      overflow-x: auto;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.7;
+      color: #a8b5c8;
+    }
+
+    .kw  { color: #c792ea; }
+    .fn  { color: #82aaff; }
+    .str { color: #c3e88d; }
+    .cm  { color: #546e7a; font-style: italic; }
+    .num { color: #f78c6c; }
+    .tp  { color: #ffcb6b; }
+
+    /* ─── STEPS ─── */
+    .steps { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2rem; }
+
+    .step {
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: rgba(0,212,255,0.1);
+      border: 1px solid rgba(0,212,255,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-content { flex: 1; }
+    .step-title { font-weight: 600; margin-bottom: 0.3rem; }
+    .step-desc { font-size: 0.9rem; color: var(--muted); }
+
+    /* ─── CALLOUT ─── */
+    .callout {
+      background: rgba(0,212,255,0.06);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0;
+      font-size: 0.9rem;
+      color: #9ab8d0;
+    }
+
+    .callout strong { color: var(--accent); }
+
+    .callout-warn {
+      background: rgba(255,107,53,0.06);
+      border-color: rgba(255,107,53,0.3);
+      border-left-color: var(--accent2);
+    }
+
+    .callout-warn strong { color: var(--accent2); }
+
+    /* ─── GITHUB BUTTON ─── */
+    .github-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .github-section::before {
+      content: '';
+      position: absolute;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(57,255,20,0.07) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .github-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .github-desc {
+      color: var(--muted);
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    .btn-github {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--accent3);
+      color: #0a0e1a;
+      font-weight: 700;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.85rem;
+      padding: 0.85rem 2rem;
+      border-radius: 8px;
+      text-decoration: none;
+      letter-spacing: 0.05em;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 0 24px rgba(57,255,20,0.3);
+    }
+
+    .btn-github:hover { opacity: 0.88; transform: translateY(-2px); }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: transparent;
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.75rem 1.5rem;
+      border: 1px solid rgba(0,212,255,0.35);
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background 0.2s;
+      margin-left: 1rem;
+    }
+
+    .btn-secondary:hover { background: rgba(0,212,255,0.08); }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 2rem 0;
+    }
+
+    /* ─── PWM EXPLAINER ─── */
+    .pwm-visual {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.78rem;
+    }
+
+    .pwm-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .pwm-label { color: var(--muted); width: 70px; text-align: right; flex-shrink: 0; }
+
+    .pwm-bar-wrap {
+      flex: 1;
+      height: 24px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .pwm-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      padding-left: 8px;
+      font-size: 0.7rem;
+      color: rgba(0,0,0,0.7);
+      font-weight: 700;
+    }
+
+    .pwm-value { width: 65px; color: var(--accent2); text-align: left; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-family: 'Space Mono', monospace;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ─── INLINE CODE ─── */
+    code {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.82em;
+      background: rgba(0,212,255,0.1);
+      color: var(--accent);
+      padding: 0.1em 0.4em;
+      border-radius: 4px;
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 2rem; }
+      .hero-stats { gap: 1.5rem; }
+      .nav-links { display: none; }
+      .btn-secondary { margin-left: 0; margin-top: 0.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a class="nav-logo" href="#">ESP32 × SERVO</a>
+    <ul class="nav-links">
+      <li><a href="#componentes">Componentes</a></li>
+      <li><a href="#esquematico">Esquemático</a></li>
+      <li><a href="#pwm">Como Funciona</a></li>
+      <li><a href="#codigo-teste">Código Teste</a></li>
+      <li><a href="#webserver">Web Server</a></li>
+      <li><a href="#github">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge"><span class="dot"></span>Projeto IoT com Arduino IDE</div>
+  <h1>
+    <span class="accent">ESP32</span> + Servo Motor<br/>
+    <span class="accent2">Web Server</span> com Slider
+  </h1>
+  <p class="hero-sub">
+    Controle a posição de um servomotor remotamente pelo browser com um slider de 0° a 180°, usando o ESP32 como Web Server via Wi-Fi.
+  </p>
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-num">0–180°</span><span class="stat-label">Ângulo de controle</span></div>
+    <div class="stat"><span class="stat-num">50 Hz</span><span class="stat-label">Frequência PWM</span></div>
+    <div class="stat"><span class="stat-num">GPIO 13</span><span class="stat-label">Pino de sinal</span></div>
+    <div class="stat"><span class="stat-num">Wi-Fi</span><span class="stat-label">Comunicação</span></div>
+  </div>
+  <img class="hero-img"
+    src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/ESP32-Servo-Motor-Web-Server.jpg?resize=828%2C466&quality=100&strip=all&ssl=1"
+    alt="ESP32 Servo Motor Web Server" />
+</div>
+
+<!-- COMPONENTES -->
+<section id="componentes">
+  <div class="container">
+    <p class="section-tag">// 01 — Materiais</p>
+    <h2>Componentes Necessários</h2>
+    <p>Para montar este projeto você vai precisar dos seguintes componentes. Um servo motor pequeno pode ser alimentado diretamente pelo ESP32 — servo maiores ou múltiplos servos precisam de fonte externa.</p>
+
+    <div class="parts-grid">
+      <div class="part-card">
+        <div class="part-icon">🔌</div>
+        <div>
+          <div class="part-name">ESP32 DOIT DevKit V1</div>
+          <div class="part-desc">Placa principal com Wi-Fi e Bluetooth integrado</div>
+        </div>
+      </div>
+      <div class="part-card">
+        <div class="part-icon">⚙️</div>
+        <div>
+          <div class="part-name">Micro Servo SG90 / S0009</div>
+          <div class="part-desc">Servomotor de 3 fios (GND, VCC, Sinal)</div>
+        </div>
+      </div>
+      <div class="part-card">
+        <div class="part-icon">🔗</div>
+        <div>
+          <div class="part-name">Jumper Wires</div>
+          <div class="part-desc">Kit com fios macho-macho para conexões</div>
+        </div>
+      </div>
+      <div class="part-card">
+        <div class="part-icon">💻</div>
+        <div>
+          <div class="part-name">Arduino IDE</div>
+          <div class="part-desc">Versão 2.x com suporte ao ESP32</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ESQUEMATICO -->
+<section id="esquematico" style="padding-top: 0;">
+  <div class="container">
+    <div class="divider"></div>
+    <p class="section-tag">// 02 — Conexões</p>
+    <h2>Pinout do Servo e Ligações</h2>
+    <p>Todo servo motor possui 3 fios: alimentação, terra (GND) e sinal. Veja a pinagem padrão e como conectar ao ESP32:</p>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2018/05/servo-motor-pinout.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="Servo motor pinout" />
+      <div class="img-caption">▲ Pinout padrão de um servo motor (Power, GND, Signal)</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fio do Servo</th>
+            <th>Cor Típica</th>
+            <th>Conectar ao ESP32</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Power (Alimentação)</td>
+            <td><span class="wire-red">■ Vermelho</span></td>
+            <td>Pino <strong>VIN</strong> (5V)</td>
+          </tr>
+          <tr>
+            <td>GND (Terra)</td>
+            <td><span class="wire-black">■ Preto / Marrom</span></td>
+            <td>Pino <strong>GND</strong></td>
+          </tr>
+          <tr>
+            <td>Signal (Sinal PWM)</td>
+            <td><span class="wire-yellow">■ Amarelo / Laranja / Branco</span></td>
+            <td>GPIO <strong>13</strong> (ou qualquer GPIO PWM)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <strong>Nota:</strong> No ESP32 todos os pinos GPIO podem gerar sinal PWM. Evite usar os GPIOs 9, 10 e 11 — estão conectados à memória flash integrada.
+    </div>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2018/05/esp32-servo-wiring_bb.png?resize=828%2C394&quality=100&strip=all&ssl=1" alt="Wiring ESP32 to Servo Motor SG90" />
+      <div class="img-caption">▲ Diagrama de ligação — ESP32 DevKit V1 com Servo SG90 no GPIO 13</div>
+    </div>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/hobby-servo-motors.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="Hobby servo motors" />
+      <div class="img-caption">▲ Servo motor SG90/S0009 — pode ser alimentado diretamente pelo ESP32</div>
+    </div>
+  </div>
+</section>
+
+<!-- COMO FUNCIONA PWM -->
+<section id="pwm" style="padding-top: 0;">
+  <div class="container">
+    <div class="divider"></div>
+    <p class="section-tag">// 03 — Teoria</p>
+    <h2>Como Controlar um Servo Motor?</h2>
+    <p>O servomotor é controlado por um sinal <strong>PWM (Pulse Width Modulation)</strong> de 50 Hz. A largura do pulso determina o ângulo do eixo:</p>
+
+    <div class="pwm-visual">
+      <div style="color: var(--muted); margin-bottom: 1rem; font-size: 0.75rem;">LARGURA DO PULSO → POSIÇÃO DO EIXO</div>
+      <div class="pwm-row">
+        <div class="pwm-label">0°</div>
+        <div class="pwm-bar-wrap">
+          <div class="pwm-bar" style="width: 5%;">▐</div>
+        </div>
+        <div class="pwm-value">~0.5 ms</div>
+      </div>
+      <div class="pwm-row">
+        <div class="pwm-label">45°</div>
+        <div class="pwm-bar-wrap">
+          <div class="pwm-bar" style="width: 28%;">▐</div>
+        </div>
+        <div class="pwm-value">~1.0 ms</div>
+      </div>
+      <div class="pwm-row">
+        <div class="pwm-label">90°</div>
+        <div class="pwm-bar-wrap">
+          <div class="pwm-bar" style="width: 52%;">▐ centro</div>
+        </div>
+        <div class="pwm-value">~1.5 ms</div>
+      </div>
+      <div class="pwm-row">
+        <div class="pwm-label">135°</div>
+        <div class="pwm-bar-wrap">
+          <div class="pwm-bar" style="width: 75%;">▐</div>
+        </div>
+        <div class="pwm-value">~2.0 ms</div>
+      </div>
+      <div class="pwm-row">
+        <div class="pwm-label">180°</div>
+        <div class="pwm-bar-wrap">
+          <div class="pwm-bar" style="width: 100%;">▐ 180 graus</div>
+        </div>
+        <div class="pwm-value">~2.5 ms</div>
+      </div>
+      <div style="margin-top: 1rem; color: var(--muted); font-size: 0.72rem;">Período total: 20 ms (50 Hz) | Pulso ativo varia de ~0.5 ms a ~2.5 ms</div>
+    </div>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2018/05/0-180-degrees.png?resize=500%2C199&quality=100&strip=all&ssl=1" alt="0 to 180 degrees servo" />
+      <div class="img-caption">▲ Faixa de movimento: 0° a 180°</div>
+    </div>
+  </div>
+</section>
+
+<!-- PREPARAÇÃO IDE -->
+<section id="ide" style="padding-top: 0;">
+  <div class="container">
+    <div class="divider"></div>
+    <p class="section-tag">// 04 — Configuração</p>
+    <h2>Preparando o Arduino IDE</h2>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <div class="step-title">Instalar suporte ao ESP32 no Arduino IDE</div>
+          <div class="step-desc">Vá em <strong>Arquivo → Preferências</strong> e adicione a URL do gerenciador de placas ESP32 da Espressif. Depois em <strong>Ferramentas → Placas → Gerenciador</strong> instale o pacote <em>"esp32 by Espressif Systems"</em>.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <div class="step-title">Instalar a biblioteca ESP32Servo</div>
+          <div class="step-desc">Vá em <strong>Sketch → Incluir Biblioteca → Gerenciar Bibliotecas</strong>, pesquise por <code>ESP32Servo</code> e instale. Use a versão <strong>1.0.3</strong> para compatibilidade com Arduino IDE 2.x.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <div class="step-title">Selecionar a placa correta</div>
+          <div class="step-desc">Em <strong>Ferramentas → Placa</strong> selecione <em>"ESP32 Dev Module"</em> ou <em>"DOIT ESP32 DEVKIT V1"</em>. Escolha a porta COM correspondente.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="img-card" style="margin-top:2rem;">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/install-esp32-servo-library-arduino-ide.png?resize=815%2C433&quality=100&strip=all&ssl=1" alt="Install ESP32 Servo library" />
+      <div class="img-caption">▲ Instalação da biblioteca ESP32Servo no Gerenciador de Bibliotecas</div>
+    </div>
+  </div>
+</section>
+
+<!-- CODIGO TESTE SWEEP -->
+<section id="codigo-teste" style="padding-top: 0;">
+  <div class="container">
+    <div class="divider"></div>
+    <p class="section-tag">// 05 — Teste</p>
+    <h2>Código de Teste — Varredura Automática</h2>
+    <p>Antes de montar o Web Server, teste o servo com este sketch que faz uma varredura automática de 0° a 180° e vice-versa. Carregue no ESP32 e observe o motor girar.</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Arduino C++ — ESP32_Servo_Sweep.ino</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+      </div>
+      <pre><span class="cm">/*
+  ESP32 Servo Sweep — Teste Básico
+  Rui Santos &amp; Sara Santos — Random Nerd Tutorials
+  Repositório: https://github.com/RuiSantosdotme/Random-Nerd-Tutorials
+*/</span>
+
+<span class="kw">#include</span> <span class="str">&lt;ESP32Servo.h&gt;</span>
+
+<span class="kw">static const</span> <span class="tp">int</span> servoPin = <span class="num">13</span>;  <span class="cm">// GPIO do sinal do servo</span>
+
+Servo servo1;
+
+<span class="tp">void</span> <span class="fn">setup</span>() {
+  Serial.<span class="fn">begin</span>(<span class="num">115200</span>);
+  servo1.<span class="fn">attach</span>(servoPin);  <span class="cm">// Associa o servo ao GPIO 13</span>
+}
+
+<span class="tp">void</span> <span class="fn">loop</span>() {
+  <span class="cm">// De 0° a 180°</span>
+  <span class="kw">for</span>(<span class="tp">int</span> pos = <span class="num">0</span>; pos &lt;= <span class="num">180</span>; pos++) {
+    servo1.<span class="fn">write</span>(pos);
+    Serial.<span class="fn">println</span>(pos);
+    <span class="fn">delay</span>(<span class="num">20</span>);
+  }
+  <span class="cm">// De 180° a 0°</span>
+  <span class="kw">for</span>(<span class="tp">int</span> pos = <span class="num">180</span>; pos &gt;= <span class="num">0</span>; pos--) {
+    servo1.<span class="fn">write</span>(pos);
+    Serial.<span class="fn">println</span>(pos);
+    <span class="fn">delay</span>(<span class="num">20</span>);
+  }
+}</pre>
+    </div>
+
+    <h3>📋 Entendendo o Código</h3>
+    <p><code>#include &lt;ESP32Servo.h&gt;</code> — inclui a biblioteca de controle do servo.</p>
+    <p>O objeto <code>Servo servo1</code> representa o motor. <code>servo1.attach(servoPin)</code> associa o GPIO ao objeto no <code>setup()</code>.</p>
+    <p>No <code>loop()</code>, <code>servo1.write(pos)</code> envia o ângulo desejado (0–180) para o motor, controlando a posição do eixo.</p>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/ESP32-Servo-Motor.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="ESP32 com Servo Motor montado" />
+      <div class="img-caption">▲ ESP32 conectado ao servo motor SG90</div>
+    </div>
+
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <div class="img-card" style="flex:1;min-width:200px;margin:0;">
+        <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/servo-motor-1.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="Servo posição 1" />
+        <div class="img-caption">▲ Posição 0°</div>
+      </div>
+      <div class="img-card" style="flex:1;min-width:200px;margin:0;">
+        <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/servo-motor-2.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="Servo posição 2" />
+        <div class="img-caption">▲ Posição 90°</div>
+      </div>
+      <div class="img-card" style="flex:1;min-width:200px;margin:0;">
+        <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/servo-motor-3.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="Servo posição 3" />
+        <div class="img-caption">▲ Posição 180°</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WEB SERVER -->
+<section id="webserver" style="padding-top: 3rem;">
+  <div class="container">
+    <div class="divider"></div>
+    <p class="section-tag">// 06 — Web Server</p>
+    <h2>Criando o Web Server com Slider</h2>
+    <p>Agora o ponto principal do projeto: um servidor web rodando no ESP32 que exibe uma página com slider para controlar o servo remotamente. Características:</p>
+    <ul style="color:#b8c5d6; padding-left:1.25rem; margin-bottom:1.5rem; line-height:2.2;">
+      <li>Slider de 0 a 180° na interface web</li>
+      <li>Atualização em tempo real via AJAX — sem reload de página</li>
+      <li>Ao recarregar a página, o slider mantém a posição atual do servo</li>
+    </ul>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2018/05/ESP32-Web-Server-Servo-Motor.png?resize=786%2C477&quality=100&strip=all&ssl=1" alt="ESP32 Control Servo Motor with Web Server" />
+      <div class="img-caption">▲ Interface da página web gerada pelo ESP32</div>
+    </div>
+
+    <h3>HTML da Página Web</h3>
+    <p>O ESP32 serve esta página HTML ao browser. O slider usa AJAX (jQuery) para enviar a posição ao ESP32 via requisição HTTP GET sem recarregar a página:</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">HTML — slider.html</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+      </div>
+      <pre><span class="cm">&lt;!-- Página HTML que o ESP32 envia ao browser --&gt;</span>
+<span class="kw">&lt;!DOCTYPE html&gt;</span>
+<span class="kw">&lt;html&gt;</span>
+<span class="kw">&lt;head&gt;</span>
+  <span class="kw">&lt;meta</span> name=<span class="str">"viewport"</span> content=<span class="str">"width=device-width, initial-scale=1"</span><span class="kw">&gt;</span>
+  <span class="kw">&lt;style&gt;</span>
+    body { text-align: center; font-family: <span class="str">"Trebuchet MS"</span>, Arial; }
+    .slider { width: 300px; }
+  <span class="kw">&lt;/style&gt;</span>
+  <span class="kw">&lt;script</span> src=<span class="str">"https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"</span><span class="kw">&gt;&lt;/script&gt;</span>
+<span class="kw">&lt;/head&gt;</span>
+<span class="kw">&lt;body&gt;</span>
+  <span class="kw">&lt;h1&gt;</span>ESP32 com Servo<span class="kw">&lt;/h1&gt;</span>
+  <span class="kw">&lt;p&gt;</span>Posição: <span class="kw">&lt;span</span> id=<span class="str">"servoPos"</span><span class="kw">&gt;&lt;/span&gt;&lt;/p&gt;</span>
+  <span class="kw">&lt;input</span> type=<span class="str">"range"</span> min=<span class="str">"0"</span> max=<span class="str">"180"</span>
+    class=<span class="str">"slider"</span> id=<span class="str">"servoSlider"</span>
+    onchange=<span class="str">"servo(this.value)"</span><span class="kw">/&gt;</span>
+  <span class="kw">&lt;script&gt;</span>
+    var slider = document.<span class="fn">getElementById</span>(<span class="str">"servoSlider"</span>);
+    var servoP = document.<span class="fn">getElementById</span>(<span class="str">"servoPos"</span>);
+    servoP.innerHTML = slider.value;
+    slider.oninput = <span class="kw">function</span>() {
+      slider.value = <span class="kw">this</span>.value;
+      servoP.innerHTML = <span class="kw">this</span>.value;
+    };
+    <span class="fn">$</span>.ajaxSetup({timeout:<span class="num">1000</span>});
+    <span class="kw">function</span> <span class="fn">servo</span>(pos) {
+      <span class="fn">$</span>.<span class="fn">get</span>(<span class="str">"/?value="</span> + pos + <span class="str">"&amp;"</span>);
+    }
+  <span class="kw">&lt;/script&gt;</span>
+<span class="kw">&lt;/body&gt;</span>
+<span class="kw">&lt;/html&gt;</span></pre>
+    </div>
+
+    <div class="callout">
+      <strong>Como funciona o AJAX:</strong> ao mover o slider, o browser faz um GET para <code>http://[IP-ESP32]/?value=90&amp;</code>. O ESP32 lê o parâmetro <code>value</code> da URL e comanda o servo para aquele ângulo.
+    </div>
+
+    <h3>Código Completo do Web Server</h3>
+    <p>Copie o código abaixo para o Arduino IDE. <strong>Substitua</strong> o SSID e a senha da sua rede Wi-Fi antes de carregar:</p>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-lang">Arduino C++ — ESP32_WiFi_Web_Server_Servo.ino</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+      </div>
+      <pre><span class="cm">/*
+  ESP32 Servo Motor Web Server
+  Rui Santos &amp; Sara Santos — Random Nerd Tutorials
+  https://RandomNerdTutorials.com/esp32-servo-motor-web-server-arduino-ide/
+*/</span>
+
+<span class="kw">#include</span> <span class="str">&lt;WiFi.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;ESP32Servo.h&gt;</span>
+
+Servo myservo;
+<span class="kw">static const</span> <span class="tp">int</span> servoPin = <span class="num">13</span>;
+
+<span class="cm">// ⚠️ Substitua com as credenciais da sua rede:</span>
+<span class="kw">const</span> <span class="tp">char</span>* ssid     = <span class="str">"SEU_SSID"</span>;
+<span class="kw">const</span> <span class="tp">char</span>* password = <span class="str">"SUA_SENHA"</span>;
+
+WiFiServer server(<span class="num">80</span>);
+
+String header;
+String valueString = <span class="fn">String</span>(<span class="num">5</span>);
+<span class="tp">int</span> pos1 = <span class="num">0</span>, pos2 = <span class="num">0</span>;
+
+<span class="tp">unsigned long</span> currentTime  = <span class="fn">millis</span>();
+<span class="tp">unsigned long</span> previousTime = <span class="num">0</span>;
+<span class="kw">const long</span> timeoutTime = <span class="num">2000</span>;
+
+<span class="tp">void</span> <span class="fn">setup</span>() {
+  Serial.<span class="fn">begin</span>(<span class="num">115200</span>);
+  myservo.<span class="fn">attach</span>(servoPin);
+
+  Serial.<span class="fn">print</span>(<span class="str">"Conectando em "</span>);
+  Serial.<span class="fn">println</span>(ssid);
+  WiFi.<span class="fn">begin</span>(ssid, password);
+
+  <span class="kw">while</span> (WiFi.<span class="fn">status</span>() != WL_CONNECTED) {
+    <span class="fn">delay</span>(<span class="num">500</span>);
+    Serial.<span class="fn">print</span>(<span class="str">"."</span>);
+  }
+
+  Serial.<span class="fn">println</span>(<span class="str">"\nWi-Fi conectado!"</span>);
+  Serial.<span class="fn">print</span>(<span class="str">"IP: "</span>);
+  Serial.<span class="fn">println</span>(WiFi.<span class="fn">localIP</span>());
+  server.<span class="fn">begin</span>();
+}
+
+<span class="tp">void</span> <span class="fn">loop</span>() {
+  WiFiClient client = server.<span class="fn">available</span>();
+
+  <span class="kw">if</span> (client) {
+    currentTime  = <span class="fn">millis</span>();
+    previousTime = currentTime;
+    String currentLine = <span class="str">""</span>;
+
+    <span class="kw">while</span> (client.<span class="fn">connected</span>() &amp;&amp;
+           currentTime - previousTime &lt;= timeoutTime) {
+      currentTime = <span class="fn">millis</span>();
+      <span class="kw">if</span> (client.<span class="fn">available</span>()) {
+        <span class="tp">char</span> c = client.<span class="fn">read</span>();
+        header += c;
+
+        <span class="kw">if</span> (c == <span class="str">'\n'</span>) {
+          <span class="kw">if</span> (currentLine.<span class="fn">length</span>() == <span class="num">0</span>) {
+            <span class="cm">// Envia cabeçalho HTTP</span>
+            client.<span class="fn">println</span>(<span class="str">"HTTP/1.1 200 OK"</span>);
+            client.<span class="fn">println</span>(<span class="str">"Content-type:text/html"</span>);
+            client.<span class="fn">println</span>(<span class="str">"Connection: close"</span>);
+            client.<span class="fn">println</span>();
+
+            <span class="cm">// Envia a página HTML com slider</span>
+            client.<span class="fn">println</span>(<span class="str">"&lt;!DOCTYPE html&gt;&lt;html&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;head&gt;&lt;meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;style&gt;body{text-align:center;font-family:'Trebuchet MS',Arial;}"</span>);
+            client.<span class="fn">println</span>(<span class="str">".slider{width:300px;}&lt;/style&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;script src=\"https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js\"&gt;&lt;/script&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;/head&gt;&lt;body&gt;&lt;h1&gt;ESP32 com Servo&lt;/h1&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;p&gt;Posição: &lt;span id=\"servoPos\"&gt;&lt;/span&gt;&lt;/p&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;input type=\"range\" min=\"0\" max=\"180\" class=\"slider\" id=\"servoSlider\" onchange=\"servo(this.value)\" value=\""</span> + valueString + <span class="str">"\"&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;script&gt;var s=document.getElementById(\"servoSlider\");"</span>);
+            client.<span class="fn">println</span>(<span class="str">"var p=document.getElementById(\"servoPos\");p.innerHTML=s.value;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"s.oninput=function(){s.value=this.value;p.innerHTML=this.value;};"</span>);
+            client.<span class="fn">println</span>(<span class="str">"$.ajaxSetup({timeout:1000});function servo(pos){$.get(\"/?value=\"+pos+\"&amp;\");}&lt;/script&gt;"</span>);
+            client.<span class="fn">println</span>(<span class="str">"&lt;/body&gt;&lt;/html&gt;"</span>);
+
+            <span class="cm">// Lê o valor do slider da requisição GET</span>
+            <span class="kw">if</span> (header.<span class="fn">indexOf</span>(<span class="str">"GET /?value="</span>) &gt;= <span class="num">0</span>) {
+              pos1 = header.<span class="fn">indexOf</span>(<span class="str">'='</span>);
+              pos2 = header.<span class="fn">indexOf</span>(<span class="str">'&amp;'</span>);
+              valueString = header.<span class="fn">substring</span>(pos1+<span class="num">1</span>, pos2);
+              myservo.<span class="fn">write</span>(valueString.<span class="fn">toInt</span>());
+              Serial.<span class="fn">println</span>(<span class="str">"Posição: "</span> + valueString + <span class="str">"°"</span>);
+            }
+
+            client.<span class="fn">println</span>();
+            <span class="kw">break</span>;
+          } <span class="kw">else</span> {
+            currentLine = <span class="str">""</span>;
+          }
+        } <span class="kw">else if</span> (c != <span class="str">'\r'</span>) {
+          currentLine += c;
+        }
+      }
+    }
+    header = <span class="str">""</span>;
+    client.<span class="fn">stop</span>();
+  }
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- TESTANDO -->
+<section style="padding-top: 0;">
+  <div class="container">
+    <div class="divider"></div>
+    <p class="section-tag">// 07 — Resultado</p>
+    <h2>Testando o Web Server</h2>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-content">
+          <div class="step-title">Inserir SSID e senha</div>
+          <div class="step-desc">Substitua <code>"SEU_SSID"</code> e <code>"SUA_SENHA"</code> com as credenciais da sua rede Wi-Fi local.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-content">
+          <div class="step-title">Carregar o sketch no ESP32</div>
+          <div class="step-desc">Selecione a placa e porta correta no Arduino IDE, clique em <strong>Upload</strong> e aguarde a conclusão.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-content">
+          <div class="step-title">Obter o endereço IP</div>
+          <div class="step-desc">Abra o <strong>Monitor Serial</strong> a 115200 baud, pressione o botão <em>EN/RST</em> do ESP32 e copie o IP exibido.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-content">
+          <div class="step-title">Acessar no browser</div>
+          <div class="step-desc">Cole o IP do ESP32 no browser (ex: <code>http://192.168.1.100</code>) e use o slider para controlar o servo!</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="img-card" style="margin-top:2rem;">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2024/01/serial-monitor-servo-ip-address.png?resize=706%2C723&quality=100&strip=all&ssl=1" alt="Serial Monitor IP Address" />
+      <div class="img-caption">▲ Monitor Serial mostrando o IP do ESP32 após conexão Wi-Fi</div>
+    </div>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2018/05/ESP32-Servo-Motor-Web-Server-Demonstration.jpg?resize=750%2C422&quality=100&strip=all&ssl=1" alt="Web Server Demonstration" />
+      <div class="img-caption">▲ Demonstração: slider na página web controlando o servo em tempo real</div>
+    </div>
+
+    <div class="img-card">
+      <img src="https://i0.wp.com/randomnerdtutorials.com/wp-content/uploads/2018/05/get-slider-value-serial-monitor.png?resize=706%2C380&quality=100&strip=all&ssl=1" alt="Serial Monitor GET requests" />
+      <div class="img-caption">▲ Monitor Serial exibindo as requisições HTTP GET com o valor do slider</div>
+    </div>
+
+    <div class="callout callout-warn">
+      <strong>Atenção:</strong> O Web Server é acessível apenas na rede local (mesma rede Wi-Fi). Para acesso externo, configure o <em>Port Forwarding</em> no seu roteador, redirecionando a porta 80 para o IP do ESP32.
+    </div>
+  </div>
+</section>
+
+<!-- GITHUB -->
+<section id="github" style="padding-top: 0;">
+  <div class="container">
+    <div class="divider"></div>
+    <div class="github-section">
+      <p class="section-tag" style="margin-bottom:1rem;">// Código Fonte</p>
+      <div class="github-title">Acesse o Repositório no GitHub</div>
+      <div class="github-desc">Todo o código-fonte deste projeto está disponível no GitHub oficial do Random Nerd Tutorials.</div>
+      <div>
+        <a class="btn-github" href="https://github.com/RuiSantosdotme/Random-Nerd-Tutorials" target="_blank">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
+          Ver no GitHub
+        </a>
+        <a class="btn-secondary" href="https://github.com/RuiSantosdotme/Random-Nerd-Tutorials/raw/master/Projects/ESP32/ESP32_WiFi_Web_Server_Servo.ino" target="_blank">
+          ⬇ Download .ino
+        </a>
+      </div>
+
+      <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:0.6rem 1.2rem;font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);">
+          📁 ESP32_Servo_Sweep.ino
+        </div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:0.6rem 1.2rem;font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);">
+          📁 ESP32_WiFi_Web_Server_Servo.ino
+        </div>
+        <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:0.6rem 1.2rem;font-family:'Space Mono',monospace;font-size:0.75rem;color:var(--muted);">
+          📁 slider.html
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>Baseado no tutorial original de <a href="https://randomnerdtutorials.com/esp32-servo-motor-web-server-arduino-ide/" target="_blank">Random Nerd Tutorials</a> por Rui Santos &amp; Sara Santos.</p>
+  <p style="margin-top:0.5rem; color:#3a4a5c;">ESP32 × Servo Motor Web Server — Arduino IDE</p>
+</footer>
+
+<script>
+  function copyCode(btn) {
+    const pre = btn.closest('.code-wrap').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copiado!';
+      btn.style.color = 'var(--accent3)';
+      btn.style.borderColor = 'var(--accent3)';
+      setTimeout(() => {
+        btn.textContent = 'Copiar';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }, 2000);
+    });
+  }
+</script>
+
+</body>
+</html>
